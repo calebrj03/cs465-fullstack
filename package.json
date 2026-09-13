@@ -2,8 +2,9 @@
   "name": "travlr",
   "version": "1.0.0",
   "description": "CS-465 Full Stack Development with Mean",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
+    "start": "node app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -19,6 +20,7 @@
   },
   "homepage": "https://github.com/calebrj03/cs465-fullstack#readme",
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "hbs": "^4.3.1"
   }
 }
