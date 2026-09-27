@@ -21,6 +21,7 @@
   "homepage": "https://github.com/calebrj03/cs465-fullstack#readme",
   "dependencies": {
     "express": "^5.2.1",
-    "hbs": "^4.3.1"
+    "hbs": "^4.3.1",
+    "mongoose": "^9.10.2"
   }
 }
