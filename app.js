@@ -2,8 +2,12 @@ const express = require('express');
 const path = require('path');
 const hbs = require('hbs');
 
+// Connect to database
+require('./app_api/models/db');
+
 const indexRouter = require('./app_server/routes/index');
 const travelRouter = require('./app_server/routes/travlr');
+const apiRouter = require('./app_api/routes/index');
 
 const app = express();
 const port = 3000;
@@ -21,6 +25,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Routes
 app.use('/', indexRouter);
 app.use('/travel', travelRouter);
+
+// API routes
+app.use('/api', apiRouter);
 
 // Start the server
 app.listen(port, () => {
