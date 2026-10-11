@@ -19,6 +19,29 @@ app.set('view engine', 'hbs');
 // Register Handlebars partials
 hbs.registerPartials(path.join(__dirname, 'app_server', 'views', 'partials'));
 
+// Enable CORS for the Angular application
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', 'http://localhost:4200');
+    res.header(
+        'Access-Control-Allow-Headers',
+        'Origin, X-Requested-With, Content-Type, Accept, Authorization'
+    );
+    res.header(
+        'Access-Control-Allow-Methods',
+        'GET, POST, PUT, DELETE, OPTIONS'
+    );
+
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
+    }
+
+    next();
+});
+
+// Parse incoming JSON data
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+
 // Serve static files from the public folder
 app.use(express.static(path.join(__dirname, 'public')));
 
