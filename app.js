@@ -1,9 +1,16 @@
+// Load environment variables
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
 const hbs = require('hbs');
 
 // Connect to database
 require('./app_api/models/db');
+
+// Authentication
+const passport = require('passport');
+require('./app_api/config/passport');
 
 const indexRouter = require('./app_server/routes/index');
 const travelRouter = require('./app_server/routes/travlr');
@@ -45,12 +52,26 @@ app.use(express.urlencoded({ extended: false }));
 // Serve static files from the public folder
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Initialize Passport authentication
+app.use(passport.initialize());
+
 // Routes
 app.use('/', indexRouter);
 app.use('/travel', travelRouter);
 
 // API routes
 app.use('/api', apiRouter);
+
+// Handle unauthorized access
+app.use((err, req, res, next) => {
+    if (err.name === 'UnauthorizedError') {
+        return res.status(401).json({
+            message: err.name + ': ' + err.message
+        });
+    }
+
+    next(err);
+});
 
 // Start the server
 app.listen(port, () => {
