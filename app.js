@@ -1,14 +1,12 @@
-// Load environment variables
+
 require('dotenv').config();
 
 const express = require('express');
 const path = require('path');
 const hbs = require('hbs');
 
-// Connect to database
 require('./app_api/models/db');
 
-// Authentication
 const passport = require('passport');
 require('./app_api/config/passport');
 
@@ -17,60 +15,91 @@ const travelRouter = require('./app_server/routes/travlr');
 const apiRouter = require('./app_api/routes/index');
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
-// Set up the views folder and Handlebars view engine
+// Configure Handlebars
 app.set('views', path.join(__dirname, 'app_server', 'views'));
 app.set('view engine', 'hbs');
 
-// Register Handlebars partials
-hbs.registerPartials(path.join(__dirname, 'app_server', 'views', 'partials'));
+hbs.registerPartials(
+    path.join(__dirname, 'app_server', 'views', 'partials')
+);
 
-// Enable CORS for the Angular application
+// Restrict cross-origin requests to approved origins
+const allowedOrigins = (
+    process.env.ALLOWED_ORIGINS || 'http://localhost:4200'
+).split(',').map(origin => origin.trim());
+
+const allowedMethods = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'];
+
 app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Origin', 'http://localhost:4200');
-    res.header(
-        'Access-Control-Allow-Headers',
-        'Origin, X-Requested-With, Content-Type, Accept, Authorization'
-    );
-    res.header(
-        'Access-Control-Allow-Methods',
-        'GET, POST, PUT, DELETE, OPTIONS'
-    );
+    const origin = req.headers.origin;
+
+    if (origin && allowedOrigins.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader(
+            'Access-Control-Allow-Headers',
+            'Content-Type, Authorization'
+        );
+        res.setHeader(
+            'Access-Control-Allow-Methods',
+            allowedMethods.join(', ')
+        );
+    }
 
     if (req.method === 'OPTIONS') {
-        return res.sendStatus(200);
+        if (!origin || !allowedOrigins.includes(origin)) {
+            return res.sendStatus(403);
+        }
+
+        return res.sendStatus(204);
     }
 
     next();
 });
 
-// Parse incoming JSON data
+// Parse incoming requests
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Serve static files from the public folder
+// Serve static content
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Initialize Passport authentication
+// Initialize authentication
 app.use(passport.initialize());
 
-// Routes
+// Application routes
 app.use('/', indexRouter);
 app.use('/travel', travelRouter);
-
-// API routes
 app.use('/api', apiRouter);
 
-// Handle unauthorized access
+// Handle unknown API endpoints
+app.use('/api', (req, res) => {
+    return res.status(404).json({
+        message: 'API endpoint not found.'
+    });
+});
+
+// Centralized error handling
 app.use((err, req, res, next) => {
     if (err.name === 'UnauthorizedError') {
         return res.status(401).json({
-            message: err.name + ': ' + err.message
+            message: 'Authentication required or token invalid.'
         });
     }
 
-    next(err);
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({
+            message: 'Invalid JSON request.'
+        });
+    }
+
+    console.error('Application error:', err);
+
+    return res.status(500).json({
+        message: 'An internal server error occurred.'
+    });
 });
 
 // Start the server

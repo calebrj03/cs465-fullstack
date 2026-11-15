@@ -1,24 +1,32 @@
+
 const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 
-// Load the User model
 const User = require('../models/user');
 
+// Configure local authentication using email and password
 passport.use(new LocalStrategy({
-    usernameField: 'email'
+    usernameField: 'email',
+    passwordField: 'password'
 }, async (email, password, done) => {
     try {
-        const user = await User.findOne({ email: email });
+        // Normalize email addresses before searching
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const user = await User.findOne({
+            email: normalizedEmail
+        });
 
         if (!user) {
             return done(null, false, {
-                message: 'Incorrect email.'
+                message: 'Invalid email or password'
             });
         }
 
+        // Verify the password against the stored hash
         if (!user.validPassword(password)) {
             return done(null, false, {
-                message: 'Incorrect password.'
+                message: 'Invalid email or password'
             });
         }
 

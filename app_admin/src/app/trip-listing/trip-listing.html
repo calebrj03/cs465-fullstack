@@ -1,7 +1,24 @@
+
 <div class="container">
+
+  <!-- Page heading and Add Trip button -->
+  <div class="row mb-4">
+    <div class="col-md-8">
+      <h2>Manage Trips</h2>
+    </div>
+
+    <div class="col-md-4 text-end">
+      <a routerLink="/add-trip" class="btn btn-primary">
+        Add Trip
+      </a>
+    </div>
+  </div>
+
+  <!-- Display existing travel packages -->
   <div class="row">
     <div *ngFor="let trip of trips" class="col-md-4 mb-4">
       <app-trip-card [trip]="trip"></app-trip-card>
     </div>
   </div>
+
 </div>
