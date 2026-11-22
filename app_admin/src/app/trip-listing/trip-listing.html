@@ -14,11 +14,74 @@
     </div>
   </div>
 
-  <!-- Display existing travel packages -->
+  <!-- Search, sorting, and filtering controls -->
+  <div class="row mb-4">
+
+    <!-- Search Trips -->
+    <div class="col-md-4">
+      <label for="tripSearch" class="form-label">
+        Search Trips
+      </label>
+
+      <input
+        id="tripSearch"
+        type="text"
+        class="form-control"
+        placeholder="Search by trip name or code"
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="searchTrips()"
+      />
+    </div>
+
+    <!-- Sort Trips -->
+    <div class="col-md-4">
+      <label for="tripSort" class="form-label">
+        Sort Trips
+      </label>
+
+      <select
+        id="tripSort"
+        class="form-select"
+        [(ngModel)]="sortOption"
+        (ngModelChange)="searchTrips()"
+      >
+        <option value="default">Default Order</option>
+        <option value="name-asc">Name (A-Z)</option>
+        <option value="name-desc">Name (Z-A)</option>
+        <option value="price-asc">Price (Low to High)</option>
+        <option value="price-desc">Price (High to Low)</option>
+      </select>
+    </div>
+
+    <!-- Maximum Price Filter -->
+    <div class="col-md-4">
+      <label for="maxPrice" class="form-label">
+        Maximum Price Per Person
+      </label>
+
+      <input
+        id="maxPrice"
+        type="number"
+        min="0"
+        class="form-control"
+        placeholder="Enter maximum price"
+        [(ngModel)]="maxPrice"
+        (ngModelChange)="searchTrips()"
+      />
+    </div>
+
+  </div>
+
+  <!-- Display filtered and sorted trips -->
   <div class="row">
-    <div *ngFor="let trip of trips" class="col-md-4 mb-4">
+    <div *ngFor="let trip of filteredTrips" class="col-md-4 mb-4">
       <app-trip-card [trip]="trip"></app-trip-card>
     </div>
+  </div>
+
+  <!-- No matching trips -->
+  <div *ngIf="filteredTrips.length === 0" class="alert alert-info">
+    No trips found.
   </div>
 
 </div>
