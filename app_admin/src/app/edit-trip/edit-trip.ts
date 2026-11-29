@@ -20,7 +20,7 @@ export class EditTrip implements OnInit {
     length: '',
     start: '',
     resort: '',
-    perPerson: '',
+    perPerson: 0,
     image: '',
     description: ''
   };

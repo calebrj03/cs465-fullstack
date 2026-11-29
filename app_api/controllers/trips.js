@@ -1,52 +1,108 @@
 const mongoose = require('mongoose');
 const Trip = require('../models/travlr');
 
-// GET: /trips
-// Returns a list of all the trips
-const tripsList = async (req, res) => {
-    Trip
-        .find({})
-        .exec()
-        .then((trips) => {
-            if (!trips || trips.length === 0) {
-                return res
-                    .status(404)
-                    .json({ "message": "trips not found" });
-            } else {
-                return res
-                    .status(200)
-                    .json(trips);
-            }
-        })
-        .catch((err) => {
-            return res
-                .status(404)
-                .json(err);
+// Handle database errors
+const handleDatabaseError = (err, res) => {
+    if (err.code === 11000) {
+        return res.status(409).json({
+            message: 'A trip with this code already exists'
         });
+    }
+
+    if (err instanceof mongoose.Error.ValidationError ||
+        err instanceof mongoose.Error.CastError) {
+        return res.status(400).json({
+            message: 'Invalid trip information',
+            details: err.message
+        });
+    }
+
+    console.error('Database error:', err);
+
+    return res.status(500).json({
+        message: 'An internal database error occurred'
+    });
+};
+
+// GET: /trips
+// Returns trips with optional database filtering and sorting
+const tripsList = async (req, res) => {
+    try {
+        const filter = {};
+        const sort = {};
+
+        // Filter trips by maximum price
+        if (req.query.maxPrice !== undefined) {
+            const rawPrice = req.query.maxPrice;
+
+            if (typeof rawPrice !== 'string' ||
+                rawPrice.trim() === '') {
+                return res.status(400).json({
+                    message: 'Maximum price must be a valid number'
+                });
+            }
+
+            const maxPrice = Number(rawPrice);
+
+            if (!Number.isFinite(maxPrice) || maxPrice < 0) {
+                return res.status(400).json({
+                    message: 'Maximum price must be a valid non-negative number'
+                });
+            }
+
+            filter.perPerson = { $lte: maxPrice };
+        }
+
+        // Sort trips directly within MongoDB
+        switch (req.query.sort) {
+            case 'price-asc':
+                sort.perPerson = 1;
+                break;
+
+            case 'price-desc':
+                sort.perPerson = -1;
+                break;
+
+            case 'name-asc':
+                sort.name = 1;
+                break;
+
+            case 'name-desc':
+                sort.name = -1;
+                break;
+        }
+
+        const trips = await Trip
+            .find(filter)
+            .sort(sort)
+            .exec();
+
+        return res.status(200).json(trips);
+
+    } catch (err) {
+        return handleDatabaseError(err, res);
+    }
 };
 
 // GET: /trips/:tripCode
 // Returns a single trip
 const tripsFindByCode = async (req, res) => {
-    Trip
-        .find({ 'code': req.params.tripCode })
-        .exec()
-        .then((trip) => {
-            if (!trip || trip.length === 0) {
-                return res
-                    .status(404)
-                    .json({ "message": "trip not found" });
-            } else {
-                return res
-                    .status(200)
-                    .json(trip);
-            }
-        })
-        .catch((err) => {
-            return res
-                .status(404)
-                .json(err);
-        });
+    try {
+        const trip = await Trip
+            .find({ code: req.params.tripCode })
+            .exec();
+
+        if (trip.length === 0) {
+            return res.status(404).json({
+                message: 'Trip not found'
+            });
+        }
+
+        return res.status(200).json(trip);
+
+    } catch (err) {
+        return handleDatabaseError(err, res);
+    }
 };
 
 // POST: /trips
@@ -64,14 +120,10 @@ const tripsAddTrip = async (req, res) => {
             description: req.body.description
         });
 
-        return res
-            .status(201)
-            .json(newTrip);
+        return res.status(201).json(newTrip);
 
     } catch (err) {
-        return res
-            .status(400)
-            .json(err);
+        return handleDatabaseError(err, res);
     }
 };
 
@@ -98,19 +150,15 @@ const tripsUpdateTrip = async (req, res) => {
         );
 
         if (!trip) {
-            return res
-                .status(404)
-                .json({ "message": "trip not found" });
+            return res.status(404).json({
+                message: 'Trip not found'
+            });
         }
 
-        return res
-            .status(200)
-            .json(trip);
+        return res.status(200).json(trip);
 
     } catch (err) {
-        return res
-            .status(400)
-            .json(err);
+        return handleDatabaseError(err, res);
     }
 };
 
@@ -123,19 +171,17 @@ const tripsDeleteTrip = async (req, res) => {
         });
 
         if (!trip) {
-            return res
-                .status(404)
-                .json({ "message": "trip not found" });
+            return res.status(404).json({
+                message: 'Trip not found'
+            });
         }
 
-        return res
-            .status(200)
-            .json({ "message": "trip deleted successfully" });
+        return res.status(200).json({
+            message: 'Trip deleted successfully'
+        });
 
     } catch (err) {
-        return res
-            .status(400)
-            .json(err);
+        return handleDatabaseError(err, res);
     }
 };
 
